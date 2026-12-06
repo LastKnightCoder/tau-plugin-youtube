@@ -1,6 +1,9 @@
 import type {
+  AudioInstance,
+  AudioRef,
   JsonValue,
   PluginServices,
+  SelectedAudioItem,
   SelectedVideoItem,
   VideoFormat,
   VideoInstance,
@@ -23,6 +26,14 @@ export interface YoutubeResolved {
   variants: readonly YoutubeVariant[];
   defaultVariant: number;
 }
+
+export interface YoutubeAudioResolved {
+  title: string;
+  cover?: string;
+  ref: AudioRef;
+}
+
+export type YoutubeAudioInstance = AudioInstance & Required<Pick<AudioInstance, "getCaptions">>;
 
 type Probe = PluginServices["videoExtractor"]["probe"];
 type GetCaptions = PluginServices["videoExtractor"]["getCaptions"];
@@ -62,6 +73,18 @@ function readRef(ref: VideoRef) {
   const url = typeof ref.url === "string" ? ref.url.trim() : "";
   if (!url) throw new Error("缺少 YouTube 视频链接，请重新添加视频");
   return { url, video: formatId(ref.videoStream), audio: formatId(ref.audioStream) };
+}
+
+function readAudioRef(ref: AudioRef) {
+  const url = typeof ref.url === "string" ? ref.url.trim() : "";
+  if (!url || !isYoutubeUrl(url)) throw new Error("缺少有效的 YouTube 音频链接，请重新添加音频");
+  const page = new URL(url);
+  if (!/^https?:$/.test(page.protocol) || page.username || page.password || page.port) {
+    throw new Error("YouTube 音频链接无效，请重新添加音频");
+  }
+  page.protocol = "https:";
+  page.hash = "";
+  return { url: page.href, audio: formatId(ref.audioStream) };
 }
 
 const byQuality = (a: VideoFormat, b: VideoFormat) =>
@@ -115,6 +138,34 @@ export async function resolveYoutubeVideo(
   };
 }
 
+export function buildAudioRef(url: string, formats: readonly VideoFormat[]): AudioRef | null {
+  if (!formats.length) return null;
+  const audio = formats
+    .filter(format => format.audioOnly)
+    .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+  return {
+    url,
+    ...(audio ? { audioStream: audio.id } : {}),
+  };
+}
+
+export async function resolveYoutubeAudio(
+  url: string,
+  config: YoutubeConfig,
+  probe: Probe,
+  signal: AbortSignal
+): Promise<YoutubeAudioResolved> {
+  const pageUrl = readAudioRef({ url }).url;
+  const info = await probe(pageUrl, { proxy: config.proxy, signal });
+  const ref = buildAudioRef(pageUrl, info.formats);
+  if (!ref) throw new Error("未找到可下载的音频格式");
+  return {
+    title: info.title,
+    ...(info.cover ? { cover: info.cover } : {}),
+    ref,
+  };
+}
+
 export function createYoutubeInstance(
   value: JsonValue,
   probe: Probe,
@@ -149,6 +200,38 @@ export function createYoutubeInstance(
     },
     getCaptions(ref, signal) {
       return getCaptions(readRef(ref).url, { proxy: config.proxy, signal });
+    },
+  };
+}
+
+export function createYoutubeAudioInstance(
+  value: JsonValue,
+  probe: Probe,
+  getCaptions: GetCaptions
+): YoutubeAudioInstance {
+  const config = readConfig(value);
+  return {
+    matches: isYoutubeUrl,
+    async resolveUrl(url, signal): Promise<SelectedAudioItem> {
+      const resolved = await resolveYoutubeAudio(url, config, probe, signal);
+      return {
+        title: resolved.title,
+        ...(resolved.cover ? { cover: resolved.cover } : {}),
+        url,
+        ref: resolved.ref,
+      };
+    },
+    async getPlayback(ref) {
+      const { url, audio } = readAudioRef(ref);
+      return {
+        kind: "extract",
+        url,
+        ...(audio ? { audioFormat: audio } : {}),
+        ...(config.proxy ? { proxy: config.proxy } : {}),
+      };
+    },
+    getCaptions(ref, signal) {
+      return getCaptions(readAudioRef(ref).url, { proxy: config.proxy, signal });
     },
   };
 }

@@ -1,21 +1,21 @@
 {
   "id": "youtube",
   "name": "YouTube",
-  "description": "粘贴 YouTube 视频链接即可添加到笔记、白板和视频笔记，可选清晰度并支持代理。",
-  "categories": ["video"],
-  "keywords": ["YouTube", "视频"],
+  "description": "粘贴 YouTube 链接即可作为视频或音频添加到笔记、白板和音视频笔记，支持代理与拉取平台字幕。",
+  "categories": ["video", "audio"],
+  "keywords": ["YouTube", "视频", "音频"],
   "locales": ["zh-CN", "zh-TW", "en-US"],
   "i18n": {
     "zh-TW": {
-      "description": "貼上 YouTube 影片連結即可加入到記事、白板和影片筆記，可選擇畫質並支援代理伺服器。",
-      "keywords": ["YouTube", "影片"]
+      "description": "貼上 YouTube 連結即可作為影片或音訊加入到記事、白板和影音筆記，支援代理伺服器與讀取平台字幕。",
+      "keywords": ["YouTube", "影片", "音訊"]
     },
     "en-US": {
-      "description": "Paste a YouTube video link to add it to notes, whiteboards, and Video Notes, with selectable quality and proxy support.",
-      "keywords": ["YouTube", "video"]
+      "description": "Paste a YouTube link to add it as video or audio to notes, whiteboards, and media notes, with proxy support and platform captions.",
+      "keywords": ["YouTube", "video", "audio"]
     }
   },
-  "version": "0.2.12",
+  "version": "0.2.13",
   "targets": {
     "desktop": {
       "minAppVersion": "0.75.0"

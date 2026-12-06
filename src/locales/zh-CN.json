@@ -11,5 +11,7 @@
   "picker.change": "换一个",
   "picker.proxySettings": "前往代理设置",
   "picker.cancel": "取消",
-  "picker.confirm": "添加视频"
+  "picker.confirm": "添加视频",
+  "picker.audio.analyze": "解析音频",
+  "picker.audio.confirm": "添加音频"
 }

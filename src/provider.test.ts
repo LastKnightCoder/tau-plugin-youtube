@@ -1,7 +1,9 @@
 import { expect, it, vi } from "vitest";
 import type { VideoFormat } from "@tau/plugins";
 import {
+  buildAudioRef,
   buildVariants,
+  createYoutubeAudioInstance,
   createYoutubeInstance,
   isYoutubeUrl,
   readConfig,
@@ -114,4 +116,60 @@ it("字幕读取透传视频地址、代理与取消，无字幕时返回 null",
   await expect(instance.getCaptions!({ url }, scoped)).rejects.toMatchObject({
     name: "AbortError",
   });
+});
+
+it("音频提供方挑选最高码率音频流，返回 extract 播放源并透传代理与字幕", async () => {
+  const probe = vi.fn(async () => ({
+    title: "播客访谈",
+    cover: "https://i.ytimg.com/b.jpg",
+    formats,
+  }));
+  const captions = { language: "en", segments: [{ text: "hi", start: 0, end: 500 }] };
+  const getCaptions = vi.fn(async () => captions);
+  const audio = createYoutubeAudioInstance(
+    { proxy: " http://127.0.0.1:7890 " },
+    probe,
+    getCaptions
+  );
+  expect(audio.matches?.(url)).toBe(true);
+
+  const item = await audio.resolveUrl!(url, signal());
+  expect(item).toEqual({
+    title: "播客访谈",
+    cover: "https://i.ytimg.com/b.jpg",
+    url,
+    ref: { url, audioStream: "140" },
+  });
+
+  await expect(audio.getPlayback(item.ref, signal())).resolves.toEqual({
+    kind: "extract",
+    url,
+    audioFormat: "140",
+    proxy: "http://127.0.0.1:7890",
+  });
+
+  const scoped = signal();
+  await expect(audio.getCaptions(item.ref, scoped)).resolves.toEqual(captions);
+  expect(getCaptions).toHaveBeenCalledWith(url, { proxy: "http://127.0.0.1:7890", signal: scoped });
+
+  // 仅有音视频合一格式时不指定 audioStream，交给宿主按 bestaudio/best 提取
+  expect(
+    buildAudioRef(url, [{ id: "18", videoOnly: false, audioOnly: false, ext: "mp4", height: 360 }])
+  ).toEqual({ url });
+  expect(buildAudioRef(url, [])).toBeNull();
+});
+
+it("历史音频格式对象仍可读取，持久化引用不能绕过 YouTube 地址校验", async () => {
+  const audio = createYoutubeAudioInstance({}, vi.fn(), vi.fn());
+  await expect(
+    audio.getPlayback({ url: url.replace("https:", "http:"), audioStream: { id: "140" } }, signal())
+  ).resolves.toMatchObject({ kind: "extract", url, audioFormat: "140" });
+  for (const unsafe of [
+    "https://127.0.0.1/audio",
+    "file://youtube.com/audio",
+    "https://youtube.com:8443/watch?v=abc",
+    "https://user:password@youtube.com/watch?v=abc",
+  ]) {
+    await expect(audio.getPlayback({ url: unsafe }, signal())).rejects.toThrow();
+  }
 });

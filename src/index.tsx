@@ -1,7 +1,7 @@
 import { messages } from "./i18n";
 import { definePlugin } from "@tau/plugins";
-import { createYoutubeInstance } from "./provider";
-import { YoutubePicker } from "./picker";
+import { createYoutubeAudioInstance, createYoutubeInstance } from "./provider";
+import { YoutubeAudioPicker, YoutubePicker } from "./picker";
 declare const __PLUGIN_META__: { id: string; name: string; version: string };
 
 export default definePlugin({
@@ -24,6 +24,19 @@ export default definePlugin({
             context.services.videoExtractor.getCaptions
           ),
       });
+      if (context.audio) {
+        context.audio.register({
+          id: context.pluginId,
+          name: "YouTube",
+          picker: YoutubeAudioPicker,
+          create: config =>
+            createYoutubeAudioInstance(
+              config,
+              context.services.videoExtractor.probe,
+              context.services.videoExtractor.getCaptions
+            ),
+        });
+      }
       context.settings.register({
         id: "proxy",
         title: "YouTube",

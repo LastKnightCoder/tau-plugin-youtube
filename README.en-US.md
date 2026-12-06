@@ -12,6 +12,12 @@ Add courses and lectures from YouTube to Tau so you can take notes while watchin
 
 The first time you parse a video, Tau downloads a video parser component, which requires access to GitHub.
 
+## Listen as Audio
+
+Choose "YouTube" from the audio menu in a project, the editor, or a Whiteboard, then paste a video link. Tau caches the audio in your library before playback and keeps only the audio track.
+
+Audio uses the same proxy settings as video. New Audio Notes read platform captions when available; you can still transcribe audio manually.
+
 ## What You Can Do
 
 - **Take Video Notes**: Videos added to a project open in a split view—watch on the left and write on the right—with timestamps and frame snapshots. See [Video Notes](https://taunote.app/docs/video-notes/) for details.

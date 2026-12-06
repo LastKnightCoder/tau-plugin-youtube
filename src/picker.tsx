@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button, Input, Select } from "@tau/ui";
-import { useI18n, type VideoPickerProps } from "@tau/plugins";
+import { useI18n, type AudioPickerProps, type VideoPickerProps } from "@tau/plugins";
 import { messages } from "./i18n";
 import {
   isYoutubeUrl,
   readConfig,
+  resolveYoutubeAudio,
   resolveYoutubeVideo,
   type YoutubeResolved,
 } from "./provider";
 
-export function YoutubePicker({
+function YoutubeMediaPicker({
+  mode,
   context,
   config: rawConfig,
   openSettings,
@@ -18,8 +20,9 @@ export function YoutubePicker({
   setLocked,
   onConfirm,
   onCancel,
-}: VideoPickerProps) {
+}: (VideoPickerProps | AudioPickerProps) & { mode: "video" | "audio" }) {
   const { t } = useI18n(messages);
+  const isAudio = mode === "audio";
   const config = useMemo(() => readConfig(rawConfig), [rawConfig]);
   const [url, setUrl] = useState(initialUrl);
   const [analyzing, setAnalyzing] = useState(false);
@@ -68,7 +71,16 @@ export function YoutubePicker({
     setAnalyzing(true);
     setError(null);
     try {
-      const info = await resolveYoutubeVideo(trimmed, config, extractor.probe, controller.signal);
+      const info: YoutubeResolved = isAudio
+        ? await resolveYoutubeAudio(trimmed, config, extractor.probe, controller.signal).then(
+            audio => ({
+              title: audio.title,
+              ...(audio.cover ? { cover: audio.cover } : {}),
+              variants: [{ label: "", ref: audio.ref }],
+              defaultVariant: 0,
+            })
+          )
+        : await resolveYoutubeVideo(trimmed, config, extractor.probe, controller.signal);
       if (controller.signal.aborted) return;
       setResolved(info);
       setVariant(info.defaultVariant);
@@ -128,7 +140,7 @@ export function YoutubePicker({
           </Button>
         </div>
 
-        {resolved.variants.length > 1 && (
+        {!isAudio && resolved.variants.length > 1 && (
           <div className="flex flex-col gap-1.5">
             <span className="text-ink-2 text-[12px] font-medium">{t("picker.quality")}</span>
             <Select
@@ -152,7 +164,7 @@ export function YoutubePicker({
             </Button>
           )}
           <Button size="sm" variant="primary" loading={submitting} onClick={() => void confirm()}>
-            {t("picker.confirm")}
+            {t(isAudio ? "picker.audio.confirm" : "picker.confirm")}
           </Button>
         </div>
       </div>
@@ -200,9 +212,17 @@ export function YoutubePicker({
           disabled={!url.trim()}
           onClick={() => void analyze()}
         >
-          {t("picker.analyze")}
+          {t(isAudio ? "picker.audio.analyze" : "picker.analyze")}
         </Button>
       </div>
     </div>
   );
+}
+
+export function YoutubePicker(props: VideoPickerProps) {
+  return <YoutubeMediaPicker {...props} mode="video" />;
+}
+
+export function YoutubeAudioPicker(props: AudioPickerProps) {
+  return <YoutubeMediaPicker {...props} mode="audio" />;
 }

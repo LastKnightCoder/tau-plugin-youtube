@@ -11,5 +11,7 @@
   "picker.change": "Change",
   "picker.proxySettings": "Proxy settings",
   "picker.cancel": "Cancel",
-  "picker.confirm": "Add video"
+  "picker.confirm": "Add video",
+  "picker.audio.analyze": "Analyze audio",
+  "picker.audio.confirm": "Add audio"
 }
