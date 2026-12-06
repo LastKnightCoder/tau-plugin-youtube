@@ -1,5 +1,15 @@
 {
   "proxy.group.title": "網路連線",
   "proxy.address.label": "代理伺服器地址",
-  "proxy.address.description": "留空直連；支援 HTTP、HTTPS、SOCKS5 代理"
+  "proxy.address.description": "留空直連；支援 HTTP、HTTPS、SOCKS5 代理",
+  "picker.urlLabel": "YouTube 影片連結",
+  "picker.empty": "請輸入 YouTube 影片連結",
+  "picker.invalid": "請輸入有效的 YouTube 連結",
+  "picker.unavailable": "目前用戶端不支援影片解析服務",
+  "picker.analyze": "解析影片",
+  "picker.quality": "畫質",
+  "picker.change": "換一個",
+  "picker.proxySettings": "前往代理設定",
+  "picker.cancel": "取消",
+  "picker.confirm": "加入影片"
 }

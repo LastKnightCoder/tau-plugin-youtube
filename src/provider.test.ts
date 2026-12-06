@@ -1,6 +1,12 @@
 import { expect, it, vi } from "vitest";
 import type { VideoFormat } from "@tau/plugins";
-import { buildVariants, createYoutubeInstance, isYoutubeUrl } from "./provider";
+import {
+  buildVariants,
+  createYoutubeInstance,
+  isYoutubeUrl,
+  readConfig,
+  resolveYoutubeVideo,
+} from "./provider";
 
 const signal = () => new AbortController().signal;
 const url = "https://www.youtube.com/watch?v=abc";
@@ -38,8 +44,12 @@ it("识别 YouTube 与 yewtu.be 链接，不误判其他域名", () => {
 
 it("每个分辨率保留最佳视频流并搭配最高码率音频，默认最高清晰度", async () => {
   const probe = vi.fn(async () => ({ title: "演讲", cover: "https://i.ytimg.com/a.jpg", formats }));
-  const instance = createYoutubeInstance({ proxy: " http://127.0.0.1:7890 " }, probe, vi.fn());
-  const result = await instance.resolve(url, signal());
+  const result = await resolveYoutubeVideo(
+    url,
+    readConfig({ proxy: " http://127.0.0.1:7890 " }),
+    probe,
+    signal()
+  );
   expect(probe).toHaveBeenCalledWith(
     url,
     expect.objectContaining({ proxy: "http://127.0.0.1:7890" })
@@ -49,6 +59,14 @@ it("每个分辨率保留最佳视频流并搭配最高码率音频，默认最�
     { label: "720p", hint: "MP4", ref: { url, videoStream: "136", audioStream: "140" } },
   ]);
   expect(result.defaultVariant).toBe(0);
+
+  const instance = createYoutubeInstance({ proxy: " http://127.0.0.1:7890 " }, probe, vi.fn());
+  await expect(instance.resolveUrl!(url, signal())).resolves.toEqual({
+    title: "演讲",
+    cover: "https://i.ytimg.com/a.jpg",
+    url,
+    ref: { url, videoStream: "299", audioStream: "140" },
+  });
 });
 
 it("只有音视频合一格式时直接使用该格式", () => {

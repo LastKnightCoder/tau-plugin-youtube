@@ -1,14 +1,27 @@
 import type {
   JsonValue,
   PluginServices,
+  SelectedVideoItem,
   VideoFormat,
   VideoInstance,
   VideoRef,
-  VideoVariant,
 } from "@tau/plugins";
 
 export interface YoutubeConfig {
   proxy?: string;
+}
+
+export interface YoutubeVariant {
+  label: string;
+  hint?: string;
+  ref: VideoRef;
+}
+
+export interface YoutubeResolved {
+  title: string;
+  cover?: string;
+  variants: readonly YoutubeVariant[];
+  defaultVariant: number;
 }
 
 type Probe = PluginServices["videoExtractor"]["probe"];
@@ -57,7 +70,7 @@ const byQuality = (a: VideoFormat, b: VideoFormat) =>
   (b.bitrate ?? 0) - (a.bitrate ?? 0);
 
 /** 每个分辨率保留帧率、码率最高的一个视频流，搭配码率最高的音频流。 */
-export function buildVariants(url: string, formats: readonly VideoFormat[]): VideoVariant[] {
+export function buildVariants(url: string, formats: readonly VideoFormat[]): YoutubeVariant[] {
   const audio = formats
     .filter(format => format.audioOnly)
     .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
@@ -66,7 +79,7 @@ export function buildVariants(url: string, formats: readonly VideoFormat[]): Vid
     byQuality
   );
   const seen = new Set<number>();
-  const variants: VideoVariant[] = [];
+  const variants: YoutubeVariant[] = [];
   for (const video of videos) {
     const height = video.height ?? 0;
     if (seen.has(height)) continue;
@@ -85,6 +98,23 @@ export function buildVariants(url: string, formats: readonly VideoFormat[]): Vid
   return variants;
 }
 
+export async function resolveYoutubeVideo(
+  url: string,
+  config: YoutubeConfig,
+  probe: Probe,
+  signal: AbortSignal
+): Promise<YoutubeResolved> {
+  const info = await probe(url, { proxy: config.proxy, signal });
+  const variants = buildVariants(url, info.formats);
+  if (!variants.length) throw new Error("未找到可下载的视频格式");
+  return {
+    title: info.title,
+    ...(info.cover ? { cover: info.cover } : {}),
+    variants,
+    defaultVariant: 0,
+  };
+}
+
 export function createYoutubeInstance(
   value: JsonValue,
   probe: Probe,
@@ -93,11 +123,15 @@ export function createYoutubeInstance(
   const config = readConfig(value);
   return {
     matches: isYoutubeUrl,
-    async resolve(url, signal) {
-      const info = await probe(url, { proxy: config.proxy, signal });
-      const variants = buildVariants(url, info.formats);
-      if (!variants.length) throw new Error("未找到可下载的视频格式");
-      return { title: info.title, cover: info.cover, variants, defaultVariant: 0 };
+    async resolveUrl(url, signal): Promise<SelectedVideoItem> {
+      const resolved = await resolveYoutubeVideo(url, config, probe, signal);
+      const chosen = resolved.variants[resolved.defaultVariant] ?? resolved.variants[0];
+      return {
+        title: resolved.title,
+        ...(resolved.cover ? { cover: resolved.cover } : {}),
+        url,
+        ref: chosen.ref,
+      };
     },
     cacheKey(ref) {
       const { url, video, audio } = readRef(ref);

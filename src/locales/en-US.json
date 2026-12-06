@@ -1,5 +1,15 @@
 {
   "proxy.group.title": "Network",
   "proxy.address.label": "Proxy address",
-  "proxy.address.description": "Leave empty to connect directly; HTTP, HTTPS and SOCKS5 proxies are supported"
+  "proxy.address.description": "Leave empty to connect directly; HTTP, HTTPS and SOCKS5 proxies are supported",
+  "picker.urlLabel": "YouTube video link",
+  "picker.empty": "Enter a YouTube video link",
+  "picker.invalid": "Enter a valid YouTube link",
+  "picker.unavailable": "Video extraction service is not available in this client",
+  "picker.analyze": "Analyze video",
+  "picker.quality": "Quality",
+  "picker.change": "Change",
+  "picker.proxySettings": "Proxy settings",
+  "picker.cancel": "Cancel",
+  "picker.confirm": "Add video"
 }

@@ -1,5 +1,15 @@
 {
   "proxy.group.title": "网络连接",
   "proxy.address.label": "代理地址",
-  "proxy.address.description": "留空直连；支持 HTTP、HTTPS、SOCKS5 代理"
+  "proxy.address.description": "留空直连；支持 HTTP、HTTPS、SOCKS5 代理",
+  "picker.urlLabel": "YouTube 视频链接",
+  "picker.empty": "请输入 YouTube 视频链接",
+  "picker.invalid": "请输入有效的 YouTube 链接",
+  "picker.unavailable": "当前客户端不支持视频解析服务",
+  "picker.analyze": "解析视频",
+  "picker.quality": "清晰度",
+  "picker.change": "换一个",
+  "picker.proxySettings": "前往代理设置",
+  "picker.cancel": "取消",
+  "picker.confirm": "添加视频"
 }

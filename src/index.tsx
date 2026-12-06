@@ -1,6 +1,7 @@
 import { messages } from "./i18n";
 import { definePlugin } from "@tau/plugins";
 import { createYoutubeInstance } from "./provider";
+import { YoutubePicker } from "./picker";
 declare const __PLUGIN_META__: { id: string; name: string; version: string };
 
 export default definePlugin({
@@ -15,6 +16,7 @@ export default definePlugin({
       context.video.register({
         id: context.pluginId,
         name: "YouTube",
+        picker: YoutubePicker,
         create: config =>
           createYoutubeInstance(
             config,
