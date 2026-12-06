@@ -1,5 +1,7 @@
 allowBuilds:
   esbuild: true
+  "@google/genai": false
+  protobufjs: false
 
 minimumReleaseAgeExclude:
   - "@xiongtao.xt/tau-ui@0.7.1"
