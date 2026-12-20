@@ -1,14 +1,16 @@
 # YouTube
 
-Requires Tau desktop 0.75.0 or later.
+Requires Tau desktop 0.78.0 or later.
 
-Add courses and lectures from YouTube to Tau so you can take notes while watching. Videos are cached locally for offline playback; when subtitles are available, you can read along and clip lines straight into your notes.
+Add courses and lectures from YouTube to Tau so you can take notes while watching. Stream compatible formats directly. When subtitles are available, you can read along and clip lines straight into your notes.
+
+When multiple qualities are available, select the quality next to playback speed. Your position and speed stay the same. Reopening the video restores the original quality.
 
 ## Get Started in 3 Steps
 
 1. **Install the plugin**: Install "YouTube" from the Plugin Center and enable it right away—no restart needed.
 2. **Add a video**: Choose "YouTube" when using "Add video" in a project or inserting a video in the editor or Whiteboards, then paste the video link.
-3. **Choose quality**: Once parsed, pick a quality option. Playback begins as soon as the video downloads locally. If the selected quality is unavailable, Tau automatically falls back to the best downloadable format.
+3. **Choose quality** and open the video. For supported videos, choose Download to device from the menu or turn on Automatically cache videos in Cache settings.
 
 The first time you parse a video, Tau downloads a video parser component, which requires access to GitHub.
 

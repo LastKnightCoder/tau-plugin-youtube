@@ -36,6 +36,26 @@ const formats: VideoFormat[] = [
   { id: "140", videoOnly: false, audioOnly: true, ext: "m4a", bitrate: 128 },
 ];
 
+it("画质列表只保留设备支持且有可播放音轨的直连格式", async () => {
+  const tracks = formats.map(f => ({
+    ...f,
+    stream: f.audioOnly
+      ? { audioCodec: "mp4a.40.2" }
+      : { videoCodec: f.height === 1080 ? "av01.0.08M.08" : "avc1.4d401f" },
+  }));
+  const probe = async () => ({
+    title: "demo",
+    formats: [...tracks, { ...formats[0], id: "other", height: 2160 }],
+    duration: 30,
+  });
+  const provider = createYoutubeInstance({}, probe, async () => null);
+  const items = await provider.getQualities({ url, videoStream: "299" }, signal(), {
+    dashCodecs: ["avc1"],
+  });
+  expect(items.map(item => item.ref)).toEqual([{ url, videoStream: "136", audioStream: "140" }]);
+  expect(items[0].current).toBe(false);
+});
+
 it("识别 YouTube 与 yewtu.be 链接，不误判其他域名", () => {
   expect(isYoutubeUrl(url)).toBe(true);
   expect(isYoutubeUrl("https://youtu.be/abc")).toBe(true);
@@ -88,6 +108,7 @@ it("播放源交给宿主解析器，兼容历史数据中保存为对象的格�
   expect(instance.cacheKey(legacy)).toBe(`${url}|137|140`);
   await expect(instance.getPlayback(legacy, signal())).resolves.toEqual({
     kind: "extract",
+    canDownload: true,
     url,
     videoFormat: "137",
     audioFormat: "140",
@@ -95,7 +116,7 @@ it("播放源交给宿主解析器，兼容历史数据中保存为对象的格�
   });
   await expect(
     createYoutubeInstance({}, vi.fn(), vi.fn()).getPlayback({ url }, signal())
-  ).resolves.toEqual({ kind: "extract", url });
+  ).resolves.toEqual({ kind: "extract", canDownload: true, url });
   expect(() => instance.cacheKey({})).toThrow("重新添加");
 });
 

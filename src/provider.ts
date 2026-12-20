@@ -92,14 +92,20 @@ const byQuality = (a: VideoFormat, b: VideoFormat) =>
   (b.fps ?? 0) - (a.fps ?? 0) ||
   (b.bitrate ?? 0) - (a.bitrate ?? 0);
 
-/** 每个分辨率保留帧率、码率最高的一个视频流，搭配码率最高的音频流。 */
+/** 同分辨率优先可按分段索引播放的 MP4 与 M4A。 */
 export function buildVariants(url: string, formats: readonly VideoFormat[]): YoutubeVariant[] {
   const audio = formats
     .filter(format => format.audioOnly)
-    .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))[0];
+    .sort(
+      (a, b) =>
+        Number(b.ext === "m4a") - Number(a.ext === "m4a") || (b.bitrate ?? 0) - (a.bitrate ?? 0)
+    )[0];
   const separate = formats.filter(format => format.videoOnly);
   const videos = (separate.length && audio ? separate : formats.filter(f => !f.audioOnly)).sort(
-    byQuality
+    (a, b) =>
+      (b.height ?? 0) - (a.height ?? 0) ||
+      Number(b.ext === "mp4") - Number(a.ext === "mp4") ||
+      byQuality(a, b)
   );
   const seen = new Set<number>();
   const variants: YoutubeVariant[] = [];
@@ -166,11 +172,7 @@ export async function resolveYoutubeAudio(
   };
 }
 
-export function createYoutubeInstance(
-  value: JsonValue,
-  probe: Probe,
-  getCaptions: GetCaptions
-): VideoInstance {
+export function createYoutubeInstance(value: JsonValue, probe: Probe, getCaptions: GetCaptions) {
   const config = readConfig(value);
   return {
     matches: isYoutubeUrl,
@@ -188,10 +190,36 @@ export function createYoutubeInstance(
       const { url, video, audio } = readRef(ref);
       return [url, video ?? "best", audio ?? ""].join("|");
     },
-    async getPlayback(ref) {
+    async getQualities(ref, signal, options) {
+      const { url, video } = readRef(ref);
+      const { formats, duration } = await probe(url, { proxy: config.proxy, signal });
+      const audioTrack = (f: VideoFormat) =>
+        f.audioOnly && f.ext === "m4a" && f.stream?.audioCodec?.startsWith("mp4a.");
+      const separate = duration && duration > 0 && formats.some(audioTrack);
+      const playable = formats.filter(f => {
+        if (f.audioOnly) return audioTrack(f);
+        const codec = f.stream?.videoCodec?.split(".")[0];
+        if (f.ext !== "mp4" || !codec || codec === "none") return false;
+        if (f.videoOnly) return separate && options.dashCodecs.includes(codec);
+        return (
+          (codec === "avc1" || options.dashCodecs.includes(codec)) &&
+          f.stream?.audioCodec?.startsWith("mp4a.")
+        );
+      });
+      const tracks = buildVariants(url, playable);
+      for (const item of buildVariants(
+        url,
+        playable.filter(f => !f.videoOnly && !f.audioOnly)
+      )) {
+        if (!tracks.some(t => t.label === item.label)) tracks.push(item);
+      }
+      return tracks.map(item => ({ ...item, current: item.ref.videoStream === video }));
+    },
+    async getPlayback(ref, _signal) {
       const { url, video, audio } = readRef(ref);
       return {
         kind: "extract",
+        canDownload: true,
         url,
         ...(video ? { videoFormat: video } : {}),
         ...(audio ? { audioFormat: audio } : {}),
@@ -201,7 +229,7 @@ export function createYoutubeInstance(
     getCaptions(ref, signal) {
       return getCaptions(readRef(ref).url, { proxy: config.proxy, signal });
     },
-  };
+  } satisfies VideoInstance;
 }
 
 export function createYoutubeAudioInstance(
